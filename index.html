@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Race Legends</title>
+  <style>
+    :root { --blue:#167cff; --navy:#07111f; --cyan:#65c9ff; --silver:#cbd4df; }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#050b14; color:white; font-family:Arial, Helvetica, sans-serif; }
+    #game { position:fixed; inset:0; }
+    canvas { display:block; }
+    .screen { position:absolute; inset:0; z-index:10; transition:.35s ease; }
+    .hidden { opacity:0 !important; pointer-events:none !important; }
+
+    #menu { background:linear-gradient(90deg,rgba(3,9,18,.98) 0%,rgba(3,9,18,.72) 42%,rgba(3,9,18,.08) 72%,rgba(3,9,18,.22) 100%),radial-gradient(circle at 75% 50%,transparent 0,rgba(5,12,23,.55) 75%); }
+    .topbar { height:74px; display:flex; align-items:center; justify-content:space-between; padding:18px 38px; border-bottom:1px solid rgba(150,200,255,.09); }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .brand-mark { width:47px;height:47px; border:2px solid var(--blue); transform:skew(-12deg); display:grid;place-items:center; box-shadow:0 0 24px rgba(22,124,255,.35); }
+    .brand-mark span { font-size:23px; transform:skew(12deg); }
+    .brand-name { font-size:26px; font-weight:900; letter-spacing:3px; line-height:.82; font-style:italic; }
+    .brand-name b { color:var(--blue); }
+    .brand-name small { display:block; font-size:8px; letter-spacing:5px; color:#91a2b7; margin-top:8px; }
+    .profile { display:flex; align-items:center; gap:18px; }
+    .currency { color:#dfe9f7; font-weight:800; font-size:14px; }
+    .currency i { color:#58aaff; margin-right:7px; }
+    .level { width:43px;height:43px;border-radius:50%;border:2px solid #4b84b9; display:grid;place-items:center;font-weight:900;font-size:14px;background:#0a1624; }
+
+    .menu-content { position:absolute; left:38px; top:112px; width:310px; }
+    .eyebrow { color:#67aef2; letter-spacing:5px;font-weight:800;font-size:11px;margin-bottom:12px; }
+    h1 { margin:0;font-size:64px;line-height:.82;font-style:italic;font-weight:950;letter-spacing:-3px; text-transform:uppercase; }
+    h1 span { color:var(--blue); text-shadow:0 0 25px rgba(22,124,255,.25); }
+    .mode-list { margin-top:38px; display:flex; flex-direction:column; gap:7px; }
+    .mode { height:55px; width:280px; border:0; border-left:3px solid transparent; background:rgba(13,29,47,.7); color:#aebbd0; text-align:left; padding:0 18px; font-weight:900; letter-spacing:1.5px; cursor:pointer; font-size:13px; clip-path:polygon(0 0,96% 0,100% 100%,0 100%); transition:.2s; }
+    .mode:hover,.mode.active { background:linear-gradient(90deg,var(--blue),rgba(22,124,255,.15)); color:white; border-left-color:#a5d5ff; transform:translateX(5px); }
+    .mode small { float:right; opacity:.55; margin-top:2px; }
+    #raceBtn { width:280px;height:58px;margin-top:15px;border:0;background:linear-gradient(135deg,#1680ff,#0962ce);color:white;font-size:16px;font-weight:950;font-style:italic;letter-spacing:2px;transform:skew(-8deg);cursor:pointer;box-shadow:0 10px 35px rgba(22,124,255,.28); }
+    #raceBtn span { display:block;transform:skew(8deg); }
+
+    #hud { position:absolute; inset:0; z-index:5; pointer-events:none; opacity:0; transition:.25s; }
+    #hud.live { opacity:1; }
+    .speedbox { position:absolute; left:38px; bottom:38px; }
+    #speed { font-size:58px; line-height:.8; font-weight:950; font-style:italic; text-shadow:0 3px 12px #000; }
+    #speed small { font-size:13px; color:#aebbd0; letter-spacing:2px; }
+    .lap { position:absolute; right:38px; top:28px; text-align:right; }
+    .lap strong { font-size:28px;font-style:italic; }
+    .lap small { display:block;color:#91a2b7;letter-spacing:3px;margin-top:5px; }
+    #position { position:absolute; right:38px; bottom:38px; text-align:right;font-size:13px;color:#91a2b7;letter-spacing:2px; }
+    #position strong { color:white;font-size:38px; }
+    .pause { pointer-events:auto; position:absolute; right:38px; top:88px;width:42px;height:42px;border:1px solid rgba(255,255,255,.18);background:rgba(5,12,23,.55);color:white;border-radius:50%;cursor:pointer;font-size:16px; }
+
+    #garage { background:rgba(5,11,20,.84); backdrop-filter:blur(8px); }
+    .garage-title { position:absolute;left:38px;top:112px;font-size:44px;font-style:italic;margin:0; }
+    .color-row { position:absolute; left:38px; bottom:42px; display:flex; gap:10px; }
+    .swatch { width:48px;height:48px;border:2px solid rgba(255,255,255,.25);border-radius:50%;cursor:pointer; }
+    .swatch.selected { border-color:white; box-shadow:0 0 18px white; }
+    .close { position:absolute;right:38px;bottom:38px;height:52px;padding:0 24px;border:0;background:#1680ff;color:white;font-weight:900;letter-spacing:1px;cursor:pointer; }
+
+    .controls { position:absolute; inset:auto 0 24px; z-index:8; display:flex; justify-content:space-between; align-items:end; padding:0 26px; pointer-events:none; }
+    .controls.live { pointer-events:auto; }
+    .pedals,.steering { display:flex; gap:12px; }
+    .control { width:74px;height:74px;border-radius:50%;border:1px solid rgba(255,255,255,.24);background:rgba(5,14,27,.48);color:white;font-size:22px;touch-action:none;user-select:none;display:grid;place-items:center;opacity:0;transition:.2s; }
+    .controls.live .control { opacity:.9; }
+    .control:active { background:rgba(22,124,255,.75);transform:scale(.94); }
+    .steering .control { width:68px;height:68px; }
+    #brake { border-color:rgba(255,79,79,.5); }
+    #boost { border-color:rgba(75,170,255,.8); }
+
+    @media (max-width:700px),(pointer:coarse) {
+      .topbar { height:58px;padding:10px 16px; }
+      .brand-mark { width:38px;height:38px; }.brand-name { font-size:20px; }.profile { gap:8px; }.currency { display:none; }
+      .menu-content { left:16px; top:78px; width:260px; }.eyebrow{font-size:8px}.menu-content h1{font-size:42px}.mode-list{margin-top:20px}.mode{height:45px;width:230px;font-size:11px}.mode:nth-child(n+5){display:none}#raceBtn{width:230px;height:50px}
+      .speedbox { left:16px;bottom:112px }.lap{right:16px;top:16px}.lap strong{font-size:20px}.pause{right:16px;top:64px}.controls{bottom:18px}.control{width:62px;height:62px}.steering .control{width:58px;height:58px}.speedbox #speed{font-size:42px}#position{right:16px;bottom:112px}
+      .garage-title{left:16px;top:76px;font-size:34px}.color-row{left:16px;bottom:20px}.close{right:16px;bottom:20px}.swatch{width:42px;height:42px}
+    }
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+
+  <div id="menu" class="screen">
+    <div class="topbar">
+      <div class="brand"><div class="brand-mark"><span>🏁</span></div><div class="brand-name">RACE <b>LEGENDS</b><small>THE ROAD TO LEGENDARY</small></div></div>
+      <div class="profile"><div class="currency"><i>◆</i><span id="credits">12,850</span></div><div class="level">LV <b>7</b></div></div>
+    </div>
+    <div class="menu-content">
+      <div class="eyebrow">COMPETIR / 2027</div>
+      <h1>RACE<br><span>LEGENDS</span></h1>
+      <div class="mode-list">
+        <button class="mode active" data-mode="Corrida rápida">CORRIDA RÁPIDA <small>01</small></button>
+        <button class="mode" data-mode="Campeonato">CAMPEONATO <small>02</small></button>
+        <button class="mode" data-mode="Contra o relógio">CONTRA RELÓGIO <small>03</small></button>
+        <button class="mode" data-mode="Carreira">CARREIRA <small>04</small></button>
+        <button class="mode" data-mode="Garage">GARAGEM <small>05</small></button>
+      </div>
+      <button id="raceBtn"><span>INICIAR CORRIDA</span></button>
+    </div>
+  </div>
+
+  <div id="garage" class="screen hidden">
+    <h2 class="garage-title">GARAGEM</h2>
+    <div class="color-row">
+      <button class="swatch selected" style="background:#167cff" data-color="#167cff"></button>
+      <button class="swatch" style="background:#dbe1e8" data-color="#dbe1e8"></button>
+      <button class="swatch" style="background:#111827" data-color="#111827"></button>
+      <button class="swatch" style="background:#e6e8eb" data-color="#e6e8eb"></button>
+      <button class="swatch" style="background:#d52a35" data-color="#d52a35"></button>
+    </div>
+    <button class="close">CONFIRMAR</button>
+  </div>
+
+  <div id="hud">
+    <div class="lap"><strong id="lapText">1 / 3</strong><small>VOLTA</small></div>
+    <button class="pause" id="pauseBtn">Ⅱ</button>
+    <div class="speedbox"><div id="speed">0 <small>KM/H</small></div></div>
+    <div id="position"><strong>1°</strong><br>POSIÇÃO</div>
+  </div>
+
+  <div class="controls" id="controls">
+    <div class="steering"><button class="control" id="left">◀</button><button class="control" id="right">▶</button></div>
+    <div class="pedals"><button class="control" id="brake">▼</button><button class="control" id="boost">▲</button></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+    const container=document.getElementById('game');
+    const scene=new THREE.Scene(); scene.background=new THREE.Color(0x91b2d1); scene.fog=new THREE.Fog(0x91b2d1,90,280);
+    const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,500);
+    const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+    renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xbfdfff,0x50606a,2.2));
+    const sun=new THREE.DirectionalLight(0xfff1d2,3); sun.position.set(-50,80,30); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); scene.add(sun);
+
+    const roadMat=new THREE.MeshStandardMaterial({color:0x252b31,roughness:.78});
+    const road=new THREE.Mesh(new THREE.PlaneGeometry(24,600),roadMat); road.rotation.x=-Math.PI/2; road.receiveShadow=true; scene.add(road);
+    const shoulderMat=new THREE.MeshStandardMaterial({color:0x9aa2a7});
+    [-12,12].forEach(x=>{const s=new THREE.Mesh(new THREE.BoxGeometry(1.5,.12,600),shoulderMat);s.position.set(x,.01,0);scene.add(s)});
+    for(let z=-290;z<300;z+=12){[-7,0,7].forEach(x=>{const dash=new THREE.Mesh(new THREE.BoxGeometry(.15,.025,5),new THREE.MeshBasicMaterial({color:0xe9edf0}));dash.position.set(x,.02,z);scene.add(dash)});}
+
+    // roadside environment
+    const buildingMat=new THREE.MeshStandardMaterial({color:0x6c7b87,roughness:.9});
+    for(let z=-280;z<280;z+=22){[-16,-19,16,19].forEach((x,i)=>{if(Math.random()<.2)return;const h=8+Math.random()*20;const b=new THREE.Mesh(new THREE.BoxGeometry(5+Math.random()*5,h,12),buildingMat);b.position.set(x,h/2,z+(i%2)*4);b.castShadow=true;scene.add(b);});}
+    for(let z=-260;z<260;z+=28){[-14,14].forEach(x=>{const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,5,7),new THREE.MeshStandardMaterial({color:0x4a3a2d}));trunk.position.set(x,2.5,z);trunk.castShadow=true;scene.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(2.5,5,8),new THREE.MeshStandardMaterial({color:0x2d6248}));crown.position.set(x,6,z);crown.castShadow=true;scene.add(crown)});}
+
+    let carColor='#167cff';
+    const car=new THREE.Group();
+    const bodyMat=new THREE.MeshPhysicalMaterial({color:carColor,metalness:.65,roughness:.16,clearcoat:1});
+    const body=new THREE.Mesh(new THREE.BoxGeometry(2.2,.48,4.6),bodyMat);body.position.y=.65;body.castShadow=true;car.add(body);
+    const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.72,.62,2.05),new THREE.MeshPhysicalMaterial({color:0x111923,metalness:.5,roughness:.12}));cabin.position.set(0,1.12,-.25);cabin.castShadow=true;car.add(cabin);
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(1.5,.12,1.4),bodyMat);roof.position.set(0,1.45,-.25);car.add(roof);
+    const lightMat=new THREE.MeshBasicMaterial({color:0xdff5ff});[-.72,.72].forEach(x=>{const light=new THREE.Mesh(new THREE.BoxGeometry(.42,.16,.05),lightMat);light.position.set(x,.75,-2.31);car.add(light)});
+    const spoiler=new THREE.Mesh(new THREE.BoxGeometry(2.25,.08,.42),new THREE.MeshStandardMaterial({color:0x11151b,metalness:.7}));spoiler.position.set(0,1.15,1.85);car.add(spoiler);
+    const wheels=[];
+    [[-1.12,.45,-1.35],[1.12,.45,-1.35],[-1.12,.45,1.35],[1.12,.45,1.35]].forEach(p=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.32,16),new THREE.MeshStandardMaterial({color:0x090a0b,roughness:.7}));w.rotation.z=Math.PI/2;w.position.set(...p);w.castShadow=true;car.add(w);wheels.push(w)});
+    car.position.set(0,.05,8); scene.add(car);
+
+    const rivalMat=new THREE.MeshStandardMaterial({color:0xd9dfe6,metalness:.5,roughness:.25});
+    const rivals=[];
+    [-6,6].forEach((x,i)=>{const r=car.clone();r.scale.set(.9,.9,.9);r.traverse(o=>{if(o.isMesh&&o.material===bodyMat)o.material=rivalMat});r.position.set(x,0,-35-i*35);scene.add(r);rivals.push(r)});
+
+    let speed=0, steer=0, distance=0, running=false, paused=false;
+    const keys={};
+    addEventListener('keydown',e=>keys[e.key.toLower]=true);addEventListener('keyup',e=>keys[e.key.toLower]=false);
+
+    function bindHold(id,key){const el=document.getElementById(id);const on=e=>{e.preventPrevent?e.preventDefault():e.preventDefault();keys[key]=true};const off=e=>{e.preventDefault();keys[key]=false};el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);el.addEventListener('pointerleave',off);el.addEventListener('pointercancel',off)}
+    bindHold('left','arrowleft');bindHold('right','arrowright');bindHold('brake','arrowdown');bindHold('boost','arrowup');
+
+    document.querySelectorAll('.mode').forEach(btn=>btn.onclick=()=>{document.querySelectorAll('.mode').forEach(b=>b.classList.remove('active'));btn.classList.add('active');if(btn.dataset.mode==='Garage'){document.getElementById('garage').classList.remove('hidden')}});
+    document.querySelectorAll('.swatch').forEach(s=>s.onclick=()=>{document.querySelectorAll('.swatch').forEach(x=>x.classList.remove('selected'));s.classList.add('selected');carColor=s.dataset.color;bodyMat.color.set(carColor);roof.material=bodyMat});
+    document.querySelector('.close').onclick=()=>document.getElementById('garage').classList.add('hidden');
+    document.getElementById('raceBtn').onclick=()=>{document.getElementById('menu').classList.add('hidden');document.getElementById('hud').classList.add('live');document.getElementById('controls').classList.add('live');running=true;paused=false;};
+    document.getElementById('pauseBtn').onclick=()=>{paused=!paused;document.getElementById('pauseBtn').textContent=paused?'▶':'Ⅱ';};
+
+    function animate(){requestAnimationFrame(animate);const dt=Math.min(.033,clock.getDelta());
+      if(running&&!paused){
+        const accel=(keys.arrowup||keys.w)?1:0;const braking=(keys.arrowdown||keys.s)?1:0;
+        speed+= (accel?34: (speed>0?-8:0))*dt; if(braking)speed-=55*dt;speed=Math.max(0,Math.min(240,speed));
+        steer=0;if(keys.arrowleft||keys.a)steer=-1;if(keys.arrowright||keys.d)steer=1;
+        car.position.x+=steer*(4+speed*.055)*dt; car.position.x=Math.max(-8.8,Math.min(8.8,car.position.x));car.rotation.z+=((-steer*.14)-car.rotation.z)*dt*6;car.rotation.y+=((-steer*.08)-car.rotation.y)*dt*5;
+        distance+=speed*.022*dt; road.position.z=(distance*10)%12; // subtle local movement
+        car.position.z=8+Math.sin(distance*.7)*.15;
+        rivals.forEach((r,i)=>{r.position.z+= (12+i*2-speed*.015)*dt;if(r.position.z>25){r.position.z=-180-Math.random()*80;r.position.x=(i?6:-6)+Math.random()*2}});
+        camera.position.lerp(new THREE.Vector3(car.position.x*.35,4.2,car.position.z+10),.08);camera.lookAt(car.position.x*.25,1.1,-8);
+        wheels.forEach((w,i)=>w.rotation.x-=speed*dt*.035);
+        document.getElementById('speed').innerHTML=Math.round(speed)+' <small>KM/H</small>';document.getElementById('lapText').textContent=(1+Math.floor(distance/900)%3)+' / 3';
+      }else if(!running){camera.position.set(11,4.8,18);camera.lookAt(0,1,-5);car.rotation.y=Math.sin(performance.now()*0.0004)*.08}
+      renderer.render(scene,camera);
+    }
+    const clock=new THREE.Clock();animate();
+
+    addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+  </script>
+</body>
+</html>
